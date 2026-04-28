@@ -1,0 +1,1761 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MJ DATA — Simulateur de contrat d'infogérance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root[data-theme="light"] {
+    --bg: #ffffff;
+    --bg-elevated: #ffffff;
+    --bg-subtle: #f7f7f5;
+    --bg-grid: rgba(0, 0, 0, 0.04);
+    --bg-accent: #ecf7f6;
+    --text: #0a0a0a;
+    --text-muted: #6b6b6b;
+    --text-subtle: #a0a0a0;
+    --border: #ebebe8;
+    --border-strong: #0a0a0a;
+    --accent: #0d9488;
+    --accent-bright: #14b8a6;
+    --accent-soft: #d1f0ec;
+    --premium: #0a0a0a;
+    --premium-text: #ffffff;
+    --shadow-sm: 0 1px 0 rgba(0, 0, 0, 0.04);
+    --shadow-md: 0 1px 2px rgba(0, 0, 0, 0.06), 0 4px 12px rgba(0, 0, 0, 0.04);
+  }
+  :root[data-theme="dark"] {
+    --bg: #0a0a0a;
+    --bg-elevated: #0f0f0f;
+    --bg-subtle: #161616;
+    --bg-grid: rgba(255, 255, 255, 0.04);
+    --bg-accent: #0d2522;
+    --text: #f5f5f5;
+    --text-muted: #909090;
+    --text-subtle: #5a5a5a;
+    --border: #1f1f1f;
+    --border-strong: #2dd4bf;
+    --accent: #2dd4bf;
+    --accent-bright: #5eead4;
+    --accent-soft: #134e48;
+    --premium: #2dd4bf;
+    --premium-text: #0a0a0a;
+    --shadow-sm: 0 1px 0 rgba(0, 0, 0, 0.4);
+    --shadow-md: 0 1px 2px rgba(0, 0, 0, 0.6), 0 4px 12px rgba(0, 0, 0, 0.4);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Geist', -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1.5;
+    letter-spacing: -0.005em;
+    transition: background 0.3s ease, color 0.3s ease;
+    overflow-x: hidden;
+    background-image:
+      linear-gradient(var(--bg-grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--bg-grid) 1px, transparent 1px);
+    background-size: 32px 32px;
+    background-position: -1px -1px;
+  }
+
+  .mono { font-family: 'Geist Mono', 'JetBrains Mono', monospace; }
+
+  .app {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 32px;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    margin-bottom: 32px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: 600;
+    font-size: 15px;
+    letter-spacing: -0.02em;
+  }
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+    background: var(--text);
+    color: var(--bg);
+    border-radius: 7px;
+    display: grid;
+    place-items: center;
+    font-family: 'Geist Mono', monospace;
+    font-weight: 600;
+    font-size: 13px;
+  }
+  .brand-meta {
+    font-family: 'Geist Mono', monospace;
+    font-size: 11px;
+    color: var(--text-subtle);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 4px 10px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    margin-left: 8px;
+  }
+  .topbar-right { display: flex; align-items: center; gap: 10px; }
+  .status-dot {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'Geist Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .status-dot::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent-bright);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+  .theme-toggle {
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-family: 'Geist Mono', monospace;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    transition: all 0.15s;
+  }
+  .theme-toggle:hover { border-color: var(--text-muted); }
+  .theme-toggle svg { width: 13px; height: 13px; }
+
+  .hero-card {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 56px 48px;
+    margin-bottom: 32px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'Geist Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin-bottom: 20px;
+    padding: 5px 11px;
+    background: var(--bg-accent);
+    border: 1px solid var(--accent-soft);
+    border-radius: 999px;
+  }
+  .hero-eyebrow::before {
+    content: '◆';
+    color: var(--accent-bright);
+    font-size: 9px;
+  }
+  h1 {
+    font-weight: 600;
+    font-size: clamp(36px, 5vw, 56px);
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+    margin-bottom: 20px;
+    max-width: 18ch;
+  }
+  h1 .accent { color: var(--accent); }
+  .hero-sub {
+    font-size: 17px;
+    color: var(--text-muted);
+    max-width: 60ch;
+    margin-bottom: 32px;
+  }
+  .hero-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 0;
+    border-top: 1px solid var(--border);
+    padding-top: 28px;
+    margin-top: 36px;
+  }
+  .stat {
+    padding-right: 24px;
+    border-right: 1px solid var(--border);
+  }
+  .stat:last-child { border-right: none; }
+  .stat-num {
+    font-weight: 500;
+    font-size: 28px;
+    line-height: 1;
+    margin-bottom: 6px;
+    letter-spacing: -0.02em;
+  }
+  .stat-num .accent { color: var(--accent); }
+  .stat-label {
+    font-family: 'Geist Mono', monospace;
+    font-size: 10px;
+    color: var(--text-subtle);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  .hero-decoration {
+    position: absolute;
+    top: 24px;
+    right: 24px;
+    font-family: 'Geist Mono', monospace;
+    font-size: 10px;
+    color: var(--text-subtle);
+    text-align: right;
+    line-height: 1.6;
+    pointer-events: none;
+  }
+  .hero-decoration .line { opacity: 0.6; }
+  .hero-decoration .accent-line { color: var(--accent); }
+  @media (max-width: 700px) {
+    .hero-decoration { display: none; }
+  }
+
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  .section-tag {
+    font-family: 'Geist Mono', monospace;
+    font-size: 11px;
+    color: var(--text-subtle);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    padding: 3px 9px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+  }
+  h2 {
+    font-weight: 600;
+    font-size: 28px;
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+  }
+  h2 .accent { color: var(--accent); }
+  .section-sub {
+    color: var(--text-muted);
+    font-size: 15px;
+    margin-bottom: 28px;
+    margin-top: 8px;
+    max-width: 64ch;
+  }
+
+  section.block { margin-bottom: 32px; }
+
+  .props {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px;
+  }
+  .prop {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 28px;
+    transition: all 0.2s;
+  }
+  .prop:hover { border-color: var(--text-muted); }
+  .prop-tag {
+    font-family: 'Geist Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .prop-tag::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    background: var(--accent);
+    border-radius: 1px;
+  }
+  .prop-title {
+    font-weight: 600;
+    font-size: 19px;
+    margin-bottom: 8px;
+    letter-spacing: -0.02em;
+  }
+  .prop-text {
+    color: var(--text-muted);
+    font-size: 14px;
+  }
+
+  .pricing-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+  @media (max-width: 880px) {
+    .pricing-grid { grid-template-columns: 1fr; }
+  }
+  .price-card {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 28px;
+    position: relative;
+    transition: all 0.2s;
+  }
+  .price-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+  .price-card.featured {
+    background: var(--premium);
+    color: var(--premium-text);
+    border-color: var(--premium);
+  }
+  .price-card.featured .feature-item { border-color: color-mix(in srgb, var(--premium-text) 14%, transparent); }
+  .price-card.featured .feature-icon {
+    background: color-mix(in srgb, var(--premium-text) 18%, transparent);
+    color: var(--premium-text);
+  }
+  .badge-pop {
+    position: absolute;
+    top: 18px;
+    right: 18px;
+    background: var(--accent);
+    color: white;
+    padding: 3px 9px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-family: 'Geist Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 500;
+  }
+  .price-card.featured .badge-pop {
+    background: var(--accent);
+    color: var(--bg);
+  }
+  .plan-id {
+    font-family: 'Geist Mono', monospace;
+    font-size: 11px;
+    color: var(--text-subtle);
+    margin-bottom: 6px;
+  }
+  .price-card.featured .plan-id { color: color-mix(in srgb, var(--premium-text) 50%, transparent); }
+  .plan-name {
+    font-weight: 600;
+    font-size: 18px;
+    margin-bottom: 18px;
+    letter-spacing: -0.015em;
+  }
+  .plan-price {
+    font-weight: 500;
+    font-size: 40px;
+    line-height: 1;
+    letter-spacing: -0.025em;
+    margin-bottom: 4px;
+  }
+  .plan-price small {
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--text-muted);
+    margin-left: 4px;
+  }
+  .price-card.featured .plan-price small { color: color-mix(in srgb, var(--premium-text) 60%, transparent); }
+  .plan-tagline {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 22px;
+  }
+  .price-card.featured .plan-tagline { color: color-mix(in srgb, var(--premium-text) 70%, transparent); }
+  .feature-list {
+    list-style: none;
+    margin: 18px 0 0 0;
+  }
+  .feature-item {
+    display: flex;
+    gap: 10px;
+    padding: 10px 0;
+    border-top: 1px solid var(--border);
+    font-size: 13px;
+    line-height: 1.45;
+    align-items: flex-start;
+  }
+  .feature-item:first-child { border-top: none; padding-top: 0; }
+  .feature-icon {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    display: grid;
+    place-items: center;
+    margin-top: 1px;
+  }
+  .feature-icon svg { width: 9px; height: 9px; }
+  .server-line {
+    margin-top: 18px;
+    padding: 11px 14px;
+    background: var(--bg-subtle);
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    font-family: 'Geist Mono', monospace;
+    font-size: 12px;
+    color: var(--text-muted);
+    display: flex;
+    justify-content: space-between;
+  }
+  .price-card.featured .server-line {
+    background: color-mix(in srgb, var(--premium-text) 6%, transparent);
+    border-color: color-mix(in srgb, var(--premium-text) 18%, transparent);
+    color: color-mix(in srgb, var(--premium-text) 80%, transparent);
+  }
+  .server-line strong { color: var(--text); font-weight: 500; }
+  .price-card.featured .server-line strong { color: var(--premium-text); }
+
+  .simulator {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    overflow: hidden;
+  }
+  .sim-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+  }
+  @media (max-width: 880px) {
+    .sim-grid { grid-template-columns: 1fr; }
+  }
+  .sim-controls {
+    padding: 36px;
+    border-right: 1px solid var(--border);
+  }
+  @media (max-width: 880px) {
+    .sim-controls { border-right: none; border-bottom: 1px solid var(--border); }
+  }
+  .sim-result {
+    padding: 36px;
+    background: var(--bg-subtle);
+    position: relative;
+  }
+  .sim-block { margin-bottom: 28px; }
+  .sim-block:last-child { margin-bottom: 0; }
+  .sim-label {
+    font-family: 'Geist Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-subtle);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .sim-label .label-id {
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  .formula-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    background: var(--bg-subtle);
+    padding: 4px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+  .formula-tab {
+    padding: 12px 8px;
+    border-radius: 7px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+    transition: all 0.15s;
+    text-align: center;
+  }
+  .formula-tab:hover { color: var(--text); }
+  .formula-tab.active {
+    background: var(--bg-elevated);
+    color: var(--text);
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--border);
+  }
+  .formula-tab small {
+    display: block;
+    font-family: 'Geist Mono', monospace;
+    font-size: 10px;
+    color: var(--text-subtle);
+    margin-top: 4px;
+  }
+  .formula-tab.active small { color: var(--accent); }
+
+  /* Formula rows (à la carte) */
+  .formula-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg-elevated);
+    margin-bottom: 8px;
+    transition: all 0.15s;
+  }
+  .formula-row:hover { border-color: var(--text-muted); }
+  .formula-row.active {
+    border-color: var(--accent);
+    background: var(--bg-accent);
+  }
+  .formula-row-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .formula-row-name {
+    font-weight: 600;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .formula-row-tag {
+    font-size: 10px;
+    font-weight: 500;
+    padding: 2px 7px;
+    background: var(--bg-subtle);
+    color: var(--text-muted);
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    letter-spacing: 0.04em;
+  }
+  .formula-row.active .formula-row-tag {
+    background: var(--accent);
+    color: white;
+    border-color: var(--accent);
+  }
+  .formula-row-price {
+    font-size: 11px;
+    color: var(--text-subtle);
+  }
+  @media (max-width: 460px) {
+    .formula-row { flex-direction: column; align-items: stretch; gap: 10px; }
+    .counter { width: 100%; }
+    .counter input { flex: 1; width: auto; }
+  }
+
+  .counter {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    overflow: hidden;
+    width: fit-content;
+    background: var(--bg-elevated);
+  }
+  .counter button {
+    width: 40px;
+    height: 40px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    color: var(--text);
+    font-size: 16px;
+    transition: background 0.15s;
+    font-family: 'Geist Mono', monospace;
+  }
+  .counter button:hover { background: var(--bg-subtle); }
+  .counter input {
+    width: 56px;
+    height: 40px;
+    border: none;
+    text-align: center;
+    background: transparent;
+    color: var(--text);
+    font-family: 'Geist Mono', monospace;
+    font-size: 14px;
+    font-weight: 500;
+    border-left: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    -moz-appearance: textfield;
+  }
+  .counter input::-webkit-outer-spin-button,
+  .counter input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .counter input:focus { outline: none; background: var(--bg-subtle); }
+
+  .hint {
+    font-size: 12px;
+    color: var(--text-subtle);
+    margin-top: 8px;
+  }
+  .hint strong { color: var(--text-muted); font-weight: 500; }
+
+  .result-eyebrow {
+    font-family: 'Geist Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .result-eyebrow::before {
+    content: '$';
+    color: var(--accent-bright);
+  }
+  .result-total {
+    font-weight: 500;
+    font-size: 64px;
+    line-height: 1;
+    letter-spacing: -0.035em;
+    margin-bottom: 6px;
+    transition: all 0.2s;
+  }
+  .result-total .currency {
+    font-size: 28px;
+    color: var(--text-muted);
+    margin-right: 4px;
+    font-weight: 400;
+  }
+  .result-total small {
+    font-size: 13px;
+    color: var(--text-muted);
+    font-weight: 400;
+    margin-left: 6px;
+  }
+  .result-period {
+    font-family: 'Geist Mono', monospace;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 28px;
+  }
+  .breakdown {
+    border-top: 1px solid var(--border);
+    padding-top: 18px;
+  }
+  .breakdown-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 9px 0;
+    font-size: 13px;
+    border-bottom: 1px dashed var(--border);
+    font-family: 'Geist Mono', monospace;
+  }
+  .breakdown-row:last-child { border-bottom: none; }
+  .breakdown-label {
+    color: var(--text-muted);
+  }
+  .breakdown-label strong { color: var(--text); font-weight: 500; }
+  .breakdown-value {
+    color: var(--text);
+    font-weight: 500;
+  }
+  .breakdown-row.total {
+    margin-top: 4px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+    border-bottom: none;
+    font-size: 14px;
+  }
+  .breakdown-row.total .breakdown-label { color: var(--text); font-weight: 600; }
+  .breakdown-row.total .breakdown-value { color: var(--accent); font-size: 15px; }
+
+  .annual-note {
+    margin-top: 18px;
+    padding: 12px 14px;
+    background: var(--bg-accent);
+    border: 1px solid var(--accent-soft);
+    border-radius: 9px;
+    font-size: 12px;
+    color: var(--text);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: 'Geist Mono', monospace;
+  }
+  .annual-note strong {
+    font-weight: 600;
+    color: var(--accent);
+  }
+
+  .download-btn {
+    width: 100%;
+    margin-top: 20px;
+    padding: 14px 20px;
+    background: var(--text);
+    color: var(--bg);
+    border: none;
+    border-radius: 10px;
+    font-family: 'Geist', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition: all 0.15s;
+  }
+  .download-btn:hover {
+    background: var(--accent);
+    transform: translateY(-1px);
+  }
+  .download-btn svg { width: 14px; height: 14px; }
+  .download-btn.success { background: var(--accent); color: white; }
+
+  .coverage-table-wrap {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .coverage-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+  .coverage-table th, .coverage-table td {
+    padding: 14px 20px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    vertical-align: middle;
+  }
+  .coverage-table th {
+    background: var(--bg-subtle);
+    font-family: 'Geist Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+  .coverage-table th:first-child { color: var(--text-subtle); }
+  .coverage-table tbody tr:last-child td { border-bottom: none; }
+  .coverage-table tbody tr:hover td { background: var(--bg-subtle); }
+  .coverage-table td:first-child {
+    font-weight: 500;
+    color: var(--text);
+  }
+  .coverage-table .check {
+    color: var(--accent);
+    font-weight: 600;
+    font-family: 'Geist Mono', monospace;
+  }
+  .coverage-table .dash {
+    color: var(--text-subtle);
+    font-family: 'Geist Mono', monospace;
+  }
+  .coverage-table th.featured-col, .coverage-table td.featured-col {
+    background: color-mix(in srgb, var(--accent-soft) 30%, transparent);
+  }
+  .coverage-table tbody tr:hover td.featured-col { background: color-mix(in srgb, var(--accent-soft) 50%, transparent); }
+  @media (max-width: 700px) {
+    .coverage-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .coverage-table { min-width: 600px; }
+  }
+
+  .tickets-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  @media (max-width: 700px) {
+    .tickets-grid { grid-template-columns: 1fr; }
+  }
+  .ticket-card {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 28px;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.2s;
+  }
+  .ticket-card:hover { border-color: var(--accent); }
+  .ticket-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 3px;
+    height: 0;
+    background: var(--accent);
+    transition: height 0.3s ease;
+  }
+  .ticket-card:hover::before { height: 100%; }
+  .ticket-time {
+    font-weight: 500;
+    font-size: 44px;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    margin-bottom: 4px;
+    font-family: 'Geist Mono', monospace;
+  }
+  .ticket-time .accent { color: var(--accent); font-weight: 400; }
+  .ticket-name {
+    font-family: 'Geist Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    margin-bottom: 22px;
+  }
+  .ticket-price {
+    font-weight: 500;
+    font-size: 26px;
+    margin-bottom: 4px;
+    letter-spacing: -0.02em;
+  }
+  .ticket-price small {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 400;
+    margin-left: 4px;
+  }
+  .ticket-feats {
+    margin-top: 18px;
+    list-style: none;
+  }
+  .ticket-feats li {
+    padding: 8px 0;
+    font-size: 13px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: 'Geist Mono', monospace;
+  }
+  .ticket-feats li::before {
+    content: '→';
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  .app-footer {
+    margin-top: 40px;
+    padding: 20px 24px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-family: 'Geist Mono', monospace;
+    font-size: 11px;
+    color: var(--text-subtle);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .app-footer .left { display: flex; align-items: center; gap: 14px; }
+
+  @media (max-width: 700px) {
+    .app { padding: 16px; }
+    .hero-card { padding: 36px 24px; }
+    .sim-controls, .sim-result { padding: 24px; }
+    .result-total { font-size: 48px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <div class="topbar">
+    <div class="brand">
+      <span class="brand-mark">M</span>
+      MJ DATA
+      <span class="brand-meta">Simulateur · v2026.04</span>
+    </div>
+    <div class="topbar-right">
+      <span class="status-dot">Tarifs à jour</span>
+      <button class="theme-toggle" id="themeToggle" aria-label="Changer de thème">
+        <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <span id="themeLabel">Sombre</span>
+      </button>
+    </div>
+  </div>
+
+  <header class="hero-card">
+    <div class="hero-decoration mono">
+      <div class="line">// mjdata.config</div>
+      <div class="line">version: <span class="accent-line">2026.04</span></div>
+      <div class="line">status: <span class="accent-line">operational</span></div>
+    </div>
+    <div class="hero-eyebrow mono">contrats / maintenance / sauvegardes</div>
+    <h1>Configurez votre <span class="accent">contrat d'infogérance</span> en temps réel.</h1>
+    <p class="hero-sub">
+      Postes, serveurs, périphériques — ajustez les paramètres, le devis se met à jour instantanément. Téléchargez ensuite votre récap au format PDF.
+    </p>
+    <div class="hero-stats">
+      <div class="stat">
+        <div class="stat-num"><span class="accent">24</span>h</div>
+        <div class="stat-label">Intervention</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">∞</div>
+        <div class="stat-label">Télémaintenance</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">2 ans</div>
+        <div class="stat-label">Garantie</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">100<span style="color: var(--text-muted); font-size: 0.7em;">%</span></div>
+        <div class="stat-label">Local · dédié</div>
+      </div>
+    </div>
+  </header>
+
+  <section class="block">
+    <div class="section-header">
+      <span class="section-tag mono">01 / pourquoi</span>
+      <h2>Trois promesses, <span class="accent">tenues.</span></h2>
+    </div>
+    <div class="props">
+      <div class="prop">
+        <div class="prop-tag mono">plus_proche</div>
+        <h3 class="prop-title">Un technicien dédié</h3>
+        <p class="prop-text">Il connaît par cœur votre infrastructure, vos équipes et vos besoins. Pas de hotline anonyme — un visage, un numéro.</p>
+      </div>
+      <div class="prop">
+        <div class="prop-tag mono">adapte</div>
+        <h3 class="prop-title">Sur mesure</h3>
+        <p class="prop-text">Une solution conçue pour votre entreprise. Vous payez ce que vous utilisez, ni plus ni moins.</p>
+      </div>
+      <div class="prop">
+        <div class="prop-tag mono">rapide</div>
+        <h3 class="prop-title">Local & certifié</h3>
+        <p class="prop-text">Un technicien local qualifié et certifié pour votre matériel. Déplacement sous 24h, télémaintenance illimitée.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="section-header">
+      <span class="section-tag mono">02 / forfaits</span>
+      <h2>Trois formules, <span class="accent">une seule philosophie.</span></h2>
+    </div>
+    <p class="section-sub">Tarifs HT par poste de travail, par mois. Un forfait serveur (45 € HT/mois) est inclus dans chaque contrat — il couvre votre cloud, vos emails et la structure numérique de l'entreprise.</p>
+
+    <div class="pricing-grid">
+      <div class="price-card">
+        <div class="plan-id mono">// 48h</div>
+        <div class="plan-name">Basic</div>
+        <div class="plan-price">20 €<small>HT/poste/mois</small></div>
+        <p class="plan-tagline">L'essentiel pour rester opérationnel.</p>
+        <ul class="feature-list">
+          <li class="feature-item"><span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span>Déplacement sous 48h max</li>
+          <li class="feature-item"><span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span>Tous les câbles offerts (≤10m)</li>
+          <li class="feature-item"><span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span>Télémaintenance illimitée</li>
+          <li class="feature-item"><span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span>1 périphérique inclus / poste</li>
+        </ul>
+        <div class="server-line mono">
+          <span>+ serveur</span>
+          <strong>45 € HT</strong>
+        </div>
+      </div>
+
+      <div class="price-card">
+        <span class="badge-pop mono">Populaire</span>
+        <div class="plan-id mono">// 24h</div>
+        <div class="plan-name">Standard</div>
+        <div class="plan-price">28 €<small>HT/poste/mois</small></div>
+        <p class="plan-tagline">Le bon compromis réactivité / coût.</p>
+        <ul class="feature-list">
+          <li class="feature-item"><span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span>Déplacement sous 24h max</li>
+          <li class="feature-item"><span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span>Toutes les prestations Basic</li>
+          <li class="feature-item"><span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span>Jusqu'à 5 PC de prêt en cas de panne (7j max)</li>
+          <li class="feature-item"><span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span>15% de remise sur le matériel MJ DATA</li>
+        </ul>
+        <div class="server-line mono">
+          <span>+ serveur</span>
+          <strong>45 € HT</strong>
+        </div>
+      </div>
+
+      <div class="price-card featured">
+        <span class="badge-pop mono">Tout inclus</span>
+        <div class="plan-id mono">// 24h</div>
+        <div class="plan-name">Premium</div>
+        <div class="plan-price">49 €<small>HT/poste/mois</small></div>
+        <p class="plan-tagline">Tranquillité totale, matériel assuré.</p>
+        <ul class="feature-list">
+          <li class="feature-item"><span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span>Déplacement sous 24h max</li>
+          <li class="feature-item"><span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span>Prestations Basic + Standard</li>
+          <li class="feature-item"><span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span>Forfait premium de sauvegarde inclus</li>
+          <li class="feature-item"><span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span>Remplacement gratuit du matériel couvert</li>
+        </ul>
+        <div class="server-line mono">
+          <span>+ serveur</span>
+          <strong>45 € HT</strong>
+        </div>
+      </div>
+    </div>
+
+    <p class="hint" style="margin-top: 20px;">// Périphérique = imprimante, borne wifi, smartphone — 11 € HT par périphérique supplémentaire</p>
+  </section>
+
+  <section class="block">
+    <div class="section-header">
+      <span class="section-tag mono">03 / simulateur</span>
+      <h2>Configurez <span class="accent">votre contrat.</span></h2>
+    </div>
+
+    <p class="section-sub" style="margin-top: -8px;">Tarifs à la carte — vous pouvez mélanger les formules selon les besoins de chaque poste (ex: 5 postes en Basic + 2 en Premium).</p>
+
+    <div class="simulator">
+      <div class="sim-grid">
+        <div class="sim-controls">
+          <div class="sim-block">
+            <span class="sim-label mono"><span class="label-id">[01]</span> Postes par formule <span style="color: var(--text-muted);">— mixez librement</span></span>
+
+            <div class="formula-row" data-formula="basic">
+              <div class="formula-row-info">
+                <span class="formula-row-name">Basic <span class="formula-row-tag mono">48h</span></span>
+                <span class="formula-row-price mono">20 € HT/poste/mois</span>
+              </div>
+              <div class="counter">
+                <button data-target="basic" data-delta="-1" aria-label="Diminuer">−</button>
+                <input type="number" id="basic" value="0" min="0" max="999">
+                <button data-target="basic" data-delta="1" aria-label="Augmenter">+</button>
+              </div>
+            </div>
+
+            <div class="formula-row" data-formula="standard">
+              <div class="formula-row-info">
+                <span class="formula-row-name">Standard <span class="formula-row-tag mono">24h</span></span>
+                <span class="formula-row-price mono">28 € HT/poste/mois</span>
+              </div>
+              <div class="counter">
+                <button data-target="standard" data-delta="-1" aria-label="Diminuer">−</button>
+                <input type="number" id="standard" value="5" min="0" max="999">
+                <button data-target="standard" data-delta="1" aria-label="Augmenter">+</button>
+              </div>
+            </div>
+
+            <div class="formula-row" data-formula="premium">
+              <div class="formula-row-info">
+                <span class="formula-row-name">Premium <span class="formula-row-tag mono">24h</span></span>
+                <span class="formula-row-price mono">49 € HT/poste/mois</span>
+              </div>
+              <div class="counter">
+                <button data-target="premium" data-delta="-1" aria-label="Diminuer">−</button>
+                <input type="number" id="premium" value="0" min="0" max="999">
+                <button data-target="premium" data-delta="1" aria-label="Augmenter">+</button>
+              </div>
+            </div>
+
+            <p class="hint">Au moins <strong>1 poste</strong> au total, toutes formules confondues.</p>
+          </div>
+
+          <div class="sim-block">
+            <span class="sim-label mono"><span class="label-id">[02]</span> Serveurs <span style="color: var(--text-muted);">(cloud · mails · structure)</span></span>
+            <div class="counter">
+              <button data-target="servers" data-delta="-1" aria-label="Diminuer">−</button>
+              <input type="number" id="servers" value="1" min="1" max="99">
+              <button data-target="servers" data-delta="1" aria-label="Augmenter">+</button>
+            </div>
+            <p class="hint">Minimum <strong>1 serveur</strong> obligatoire — gère cloud, emails et structure numérique. <strong>45 € HT / serveur</strong>.</p>
+          </div>
+
+          <div class="sim-block">
+            <span class="sim-label mono"><span class="label-id">[03]</span> Périphériques supplémentaires</span>
+            <div class="counter">
+              <button data-target="extras" data-delta="-1" aria-label="Diminuer">−</button>
+              <input type="number" id="extras" value="0" min="0" max="999">
+              <button data-target="extras" data-delta="1" aria-label="Augmenter">+</button>
+            </div>
+            <p class="hint">Au-delà du périphérique inclus : <strong>11 € HT</strong> chacun.</p>
+          </div>
+        </div>
+
+        <div class="sim-result">
+          <div class="result-eyebrow mono" id="resultFormula">configuration</div>
+          <div class="result-total">
+            <span class="currency">€</span><span id="totalPrice">0</span><small>HT/mois</small>
+          </div>
+          <p class="result-period mono">≈ <span id="dailyPrice">0,00</span> € / jour ouvré</p>
+
+          <div class="breakdown" id="breakdown"></div>
+
+          <div class="annual-note mono">
+            <span>annual_total</span>
+            <strong id="annualPrice">0 €</strong>
+          </div>
+
+          <button class="download-btn" id="downloadBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Télécharger mon récap (PDF)
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="section-header">
+      <span class="section-tag mono">04 / garanties</span>
+      <h2>Ce qui est <span class="accent">vraiment</span> couvert.</h2>
+    </div>
+    <p class="section-sub">Pas de petites lignes. Voici précisément ce que chaque formule inclut.</p>
+
+    <div class="coverage-table-wrap">
+      <table class="coverage-table">
+        <thead>
+          <tr>
+            <th>Prestation</th>
+            <th>Basic 48h</th>
+            <th>Standard 24h</th>
+            <th class="featured-col">Premium 24h</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Délai de déplacement</td>
+            <td class="mono">48h max</td>
+            <td class="mono">24h max</td>
+            <td class="featured-col mono">24h max</td>
+          </tr>
+          <tr>
+            <td>Câbles offerts (≤10 m)</td>
+            <td><span class="check">✓</span></td>
+            <td><span class="check">✓</span></td>
+            <td class="featured-col"><span class="check">✓</span></td>
+          </tr>
+          <tr>
+            <td>Télémaintenance illimitée</td>
+            <td><span class="check">✓</span></td>
+            <td><span class="check">✓</span></td>
+            <td class="featured-col"><span class="check">✓</span></td>
+          </tr>
+          <tr>
+            <td>1 périphérique inclus / poste</td>
+            <td><span class="check">✓</span></td>
+            <td><span class="check">✓</span></td>
+            <td class="featured-col"><span class="check">✓</span></td>
+          </tr>
+          <tr>
+            <td>Prêt jusqu'à 5 PC pendant 7 jours*</td>
+            <td><span class="dash">—</span></td>
+            <td><span class="check">✓</span></td>
+            <td class="featured-col"><span class="check">✓</span></td>
+          </tr>
+          <tr>
+            <td>Remise 15 % sur le matériel</td>
+            <td><span class="dash">—</span></td>
+            <td><span class="check">✓</span></td>
+            <td class="featured-col"><span class="check">✓</span></td>
+          </tr>
+          <tr>
+            <td>Forfait premium de sauvegarde</td>
+            <td><span class="dash">—</span></td>
+            <td><span class="dash">—</span></td>
+            <td class="featured-col"><span class="check">✓</span></td>
+          </tr>
+          <tr>
+            <td>Remplacement matériel équivalent**</td>
+            <td><span class="dash">—</span></td>
+            <td><span class="dash">—</span></td>
+            <td class="featured-col"><span class="check">✓</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="hint" style="margin-top: 14px;">* sous condition que le nouveau matériel soit acheté chez MJ DATA — ** matériel reconditionné garanti 2 ans, qui devient votre propriété</p>
+  </section>
+
+  <section class="block">
+    <div class="section-header">
+      <span class="section-tag mono">05 / tickets</span>
+      <h2>Intervention <span class="accent">au ticket.</span></h2>
+    </div>
+    <p class="section-sub">Pas envie d'un contrat ? Achetez des tickets à l'unité, valables 1 an, pour un nombre de machines illimité.</p>
+
+    <div class="tickets-grid">
+      <div class="ticket-card">
+        <div class="ticket-time">48<span class="accent">h</span></div>
+        <div class="ticket-name mono">Pack 10 tickets</div>
+        <div class="ticket-price">600 €<small>HT</small></div>
+        <ul class="ticket-feats">
+          <li>Intervention en 72h</li>
+          <li>Câbles offerts</li>
+          <li>Machines illimitées</li>
+          <li>Tickets valables 1 an</li>
+        </ul>
+      </div>
+      <div class="ticket-card">
+        <div class="ticket-time">24<span class="accent">h</span></div>
+        <div class="ticket-name mono">Pack 10 tickets</div>
+        <div class="ticket-price">800 €<small>HT</small></div>
+        <ul class="ticket-feats">
+          <li>Intervention en 24h</li>
+          <li>Télémaintenance offerte</li>
+          <li>Machines illimitées</li>
+          <li>Tickets valables 1 an</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <div class="app-footer">
+    <div class="left">
+      <span>© 2026 MJ DATA</span>
+      <span>·</span>
+      <span>Tarifs HT</span>
+    </div>
+    <span>build · 2026.04</span>
+  </div>
+
+</div>
+
+<script>
+  // ===== THEME =====
+  const root = document.documentElement;
+  const toggle = document.getElementById('themeToggle');
+  const themeIcon = document.getElementById('themeIcon');
+  const themeLabel = document.getElementById('themeLabel');
+  const sunIcon = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>';
+  const moonIcon = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+  function setTheme(t) {
+    root.setAttribute('data-theme', t);
+    themeIcon.innerHTML = t === 'dark' ? sunIcon : moonIcon;
+    themeLabel.textContent = t === 'dark' ? 'Clair' : 'Sombre';
+  }
+  const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  setTheme(prefersDark ? 'dark' : 'light');
+  toggle.addEventListener('click', () => {
+    setTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+  });
+
+  // ===== SIMULATOR =====
+  const PRICES = {
+    basic:    { post: 20, label: 'Basic 48h',    id: 'basic_48h',    delay: '48h' },
+    standard: { post: 28, label: 'Standard 24h', id: 'standard_24h', delay: '24h' },
+    premium:  { post: 49, label: 'Premium 24h',  id: 'premium_24h',  delay: '24h' }
+  };
+  const SERVER_PRICE = 45;
+  const EXTRA_PRICE = 11;
+
+  // Prestations EXHAUSTIVES par formule (chaque formule rappelle TOUT)
+  const FORMULA_FEATURES = {
+    basic: [
+      'Deplacement sur site sous 48h max',
+      'Tous les cables offerts (jusqu\'a 10 metres)',
+      'Telemaintenance illimitee',
+      '1 peripherique inclus par poste (imprimante, borne wifi, smartphone)'
+    ],
+    standard: [
+      'Deplacement sur site sous 24h max',
+      'Tous les cables offerts (jusqu\'a 10 metres)',
+      'Telemaintenance illimitee',
+      '1 peripherique inclus par poste (imprimante, borne wifi, smartphone)',
+      'Jusqu\'a 5 ordinateurs de pret en cas de panne (7 jours max)',
+      '15% de remise sur tout le materiel achete chez MJ DATA'
+    ],
+    premium: [
+      'Deplacement sur site sous 24h max',
+      'Tous les cables offerts (jusqu\'a 10 metres)',
+      'Telemaintenance illimitee',
+      '1 peripherique inclus par poste (imprimante, borne wifi, smartphone)',
+      'Jusqu\'a 5 ordinateurs de pret en cas de panne (7 jours max)',
+      '15% de remise sur tout le materiel achete chez MJ DATA',
+      'Forfait premium de sauvegarde inclus (journaliere, 500 Go, 5 postes)',
+      'Remplacement gratuit du materiel couvert par un equivalent reconditionne',
+      'Le materiel de remplacement vous appartient (garanti 2 ans)',
+      'Assurance du materiel existant'
+    ]
+  };
+
+  let state = { basic: 0, standard: 5, premium: 0, servers: 1, extras: 0 };
+
+  const totalPriceEl = document.getElementById('totalPrice');
+  const dailyPriceEl = document.getElementById('dailyPrice');
+  const annualPriceEl = document.getElementById('annualPrice');
+  const resultFormulaEl = document.getElementById('resultFormula');
+  const breakdownEl = document.getElementById('breakdown');
+
+  const fmt  = n => n.toLocaleString('fr-FR', { maximumFractionDigits: 0 }).replace(/\u202F|\u00A0/g, ' ');
+  const fmt2 = n => n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/\u202F|\u00A0/g, ' ');
+
+  function compute() {
+    const totalPosts = state.basic + state.standard + state.premium;
+    const basicCost = state.basic * PRICES.basic.post;
+    const standardCost = state.standard * PRICES.standard.post;
+    const premiumCost = state.premium * PRICES.premium.post;
+    const postsCost = basicCost + standardCost + premiumCost;
+    const serversCost = state.servers * SERVER_PRICE;
+    const extrasCost = state.extras * EXTRA_PRICE;
+    const total = postsCost + serversCost + extrasCost;
+    const daily = total / 21;
+    const annual = total * 12;
+
+    totalPriceEl.textContent = fmt(total);
+    dailyPriceEl.textContent = fmt2(daily);
+    annualPriceEl.textContent = fmt(annual) + ' €';
+
+    const tags = [];
+    if (state.basic > 0) tags.push('basic_48h(' + state.basic + ')');
+    if (state.standard > 0) tags.push('standard_24h(' + state.standard + ')');
+    if (state.premium > 0) tags.push('premium_24h(' + state.premium + ')');
+    resultFormulaEl.textContent = tags.length ? tags.join(' + ') : 'aucun_poste';
+
+    document.querySelectorAll('.formula-row').forEach(row => {
+      row.classList.toggle('active', state[row.dataset.formula] > 0);
+    });
+
+    let html = '';
+    if (state.basic > 0) {
+      html += '<div class="breakdown-row"><span class="breakdown-label"><strong>' + state.basic + '</strong> × Basic 48h (20 €)</span><span class="breakdown-value">' + fmt(basicCost) + ' €</span></div>';
+    }
+    if (state.standard > 0) {
+      html += '<div class="breakdown-row"><span class="breakdown-label"><strong>' + state.standard + '</strong> × Standard 24h (28 €)</span><span class="breakdown-value">' + fmt(standardCost) + ' €</span></div>';
+    }
+    if (state.premium > 0) {
+      html += '<div class="breakdown-row"><span class="breakdown-label"><strong>' + state.premium + '</strong> × Premium 24h (49 €)</span><span class="breakdown-value">' + fmt(premiumCost) + ' €</span></div>';
+    }
+    html += '<div class="breakdown-row"><span class="breakdown-label"><strong>' + state.servers + '</strong> serveur' + (state.servers > 1 ? 's' : '') + ' × ' + SERVER_PRICE + ' €</span><span class="breakdown-value">' + fmt(serversCost) + ' €</span></div>';
+    if (state.extras > 0) {
+      html += '<div class="breakdown-row"><span class="breakdown-label"><strong>' + state.extras + '</strong> périph. supp. × ' + EXTRA_PRICE + ' €</span><span class="breakdown-value">' + fmt(extrasCost) + ' €</span></div>';
+    }
+    html += '<div class="breakdown-row total"><span class="breakdown-label">Total mensuel HT</span><span class="breakdown-value">' + fmt(total) + ' €</span></div>';
+    breakdownEl.innerHTML = html;
+
+    const dlBtn = document.getElementById('downloadBtn');
+    dlBtn.disabled = (totalPosts === 0);
+    dlBtn.style.opacity = (totalPosts === 0) ? '0.5' : '1';
+    dlBtn.style.cursor = (totalPosts === 0) ? 'not-allowed' : 'pointer';
+  }
+
+  document.querySelectorAll('.counter button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.target;
+      const delta = parseInt(btn.dataset.delta, 10);
+      const input = document.getElementById(target);
+      let v = parseInt(input.value, 10) || 0;
+      v += delta;
+      const min = parseInt(input.min, 10);
+      const max = parseInt(input.max, 10);
+      if (v < min) v = min;
+      if (v > max) v = max;
+      input.value = v;
+      state[target] = v;
+      compute();
+    });
+  });
+
+  ['basic', 'standard', 'premium', 'servers', 'extras'].forEach(id => {
+    const inp = document.getElementById(id);
+    inp.addEventListener('input', () => {
+      let v = parseInt(inp.value, 10);
+      const min = parseInt(inp.min, 10);
+      if (isNaN(v) || v < min) v = min;
+      state[id] = v;
+      compute();
+    });
+    inp.addEventListener('blur', () => { inp.value = state[id]; });
+  });
+
+  compute();
+
+  // ===== PDF EXPORT =====
+  function generatePDF() {
+    const totalPosts = state.basic + state.standard + state.premium;
+    if (totalPosts === 0) {
+      alert('Veuillez sélectionner au moins 1 poste avant de télécharger le récap.');
+      return;
+    }
+
+    if (!window.jspdf || !window.jspdf.jsPDF) {
+      alert('La bibliothèque PDF n\'a pas pu se charger. Vérifiez votre connexion internet et rechargez la page.');
+      console.error('jsPDF non disponible', window.jspdf);
+      return;
+    }
+
+    try {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+      const pageW = 210, pageH = 297;
+      const margin = 18;
+
+      const C = {
+        text:[10,10,10], muted:[107,107,107], subtle:[160,160,160],
+        accent:[13,148,136], bright:[20,184,166], soft:[209,240,236],
+        bgLight:[247,247,245], border:[235,235,232]
+      };
+      const setCol  = c => doc.setTextColor(c[0], c[1], c[2]);
+      const setFill = c => doc.setFillColor(c[0], c[1], c[2]);
+      const setDraw = c => doc.setDrawColor(c[0], c[1], c[2]);
+
+      function drawHeader(pageNum, totalPages) {
+        setFill(C.text);
+        doc.rect(0, 0, pageW, 26, 'F');
+        setFill(C.bright);
+        doc.roundedRect(margin, 8, 10, 10, 2, 2, 'F');
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(10);
+        doc.setTextColor(10, 10, 10);
+        doc.text('M', margin + 5, 14.5, { align: 'center' });
+
+        doc.setTextColor(255, 255, 255);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(13);
+        doc.text('MJ DATA', margin + 14, 15);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8);
+        doc.setTextColor(180, 180, 180);
+        doc.text('Recapitulatif de configuration', margin + 14, 20);
+
+        doc.setFontSize(8);
+        doc.setTextColor(180, 180, 180);
+        doc.text('GENERE LE', pageW - margin, 12, { align: 'right' });
+        doc.setTextColor(255, 255, 255);
+        doc.setFontSize(10);
+        doc.text(dateStr, pageW - margin, 17, { align: 'right' });
+        doc.setFontSize(7);
+        doc.setTextColor(180, 180, 180);
+        doc.text('// page ' + pageNum + '/' + totalPages, pageW - margin, 22, { align: 'right' });
+      }
+
+      function ensureSpace(yPos, needed) {
+        if (yPos + needed > pageH - 25) {
+          doc.addPage();
+          drawHeader(doc.internal.getNumberOfPages(), 0);
+          return 38;
+        }
+        return yPos;
+      }
+
+      const today = new Date();
+      const dateStr = today.toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' });
+
+      // ===== HEADER PAGE 1 =====
+      drawHeader(1, 0);
+
+      let y = 40;
+
+      // ===== TITRE =====
+      setCol(C.accent);
+      doc.setFont('courier', 'normal');
+      doc.setFontSize(8);
+      doc.text('// 01 / RESUME', margin, y);
+      y += 7;
+
+      setCol(C.text);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(22);
+      doc.text('Votre contrat d\'infogerance', margin, y);
+      y += 8;
+      setCol(C.muted);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(10);
+      doc.text('Recap personnalise selon les parametres saisis sur le simulateur.', margin, y);
+      y += 14;
+
+      // ===== BIG PRICE BLOCK =====
+      const basicCost = state.basic * PRICES.basic.post;
+      const standardCost = state.standard * PRICES.standard.post;
+      const premiumCost = state.premium * PRICES.premium.post;
+      const total = basicCost + standardCost + premiumCost + state.servers * SERVER_PRICE + state.extras * EXTRA_PRICE;
+
+      setFill(C.text);
+      doc.roundedRect(margin, y, pageW - 2 * margin, 38, 3, 3, 'F');
+
+      const formulasUsed = [];
+      if (state.basic > 0) formulasUsed.push('basic_48h');
+      if (state.standard > 0) formulasUsed.push('standard_24h');
+      if (state.premium > 0) formulasUsed.push('premium_24h');
+      const eyebrowText = '// ' + formulasUsed.join(' + ');
+
+      doc.setFont('courier', 'normal');
+      doc.setFontSize(8);
+      doc.setTextColor(94, 234, 212);
+      doc.text(eyebrowText.length > 60 ? eyebrowText.substring(0, 60) + '...' : eyebrowText, margin + 8, y + 9);
+
+      const priceStr = fmt(total) + ' EUR';
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(34);
+      doc.setTextColor(255, 255, 255);
+      doc.text(priceStr, margin + 8, y + 25);
+      const priceWidth = doc.getTextWidth(priceStr);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
+      doc.setTextColor(180, 180, 180);
+      doc.text('HT / mois', margin + 8 + priceWidth + 5, y + 25);
+
+      doc.setFontSize(8);
+      doc.text(fmt2(total / 21) + ' EUR / jour ouvre   |   ' + fmt(total * 12) + ' EUR / an', margin + 8, y + 33);
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(11);
+      doc.setTextColor(255, 255, 255);
+      doc.text('CONFIGURATION', pageW - margin - 8, y + 9, { align: 'right' });
+      doc.setFontSize(22);
+      doc.setTextColor(45, 212, 191);
+      doc.text(totalPosts + ' poste' + (totalPosts > 1 ? 's' : ''), pageW - margin - 8, y + 22, { align: 'right' });
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8);
+      doc.setTextColor(180, 180, 180);
+      const rightSub = '+ ' + state.servers + ' serveur' + (state.servers > 1 ? 's' : '') + (state.extras > 0 ? ' + ' + state.extras + ' periph.' : '');
+      doc.text(rightSub, pageW - margin - 8, y + 30, { align: 'right' });
+
+      y += 48;
+
+      // ===== DETAIL =====
+      setCol(C.accent);
+      doc.setFont('courier', 'normal');
+      doc.setFontSize(8);
+      doc.text('// 02 / DETAIL DE LA CONFIGURATION', margin, y);
+      y += 7;
+
+      setFill(C.bgLight);
+      doc.rect(margin, y, pageW - 2 * margin, 9, 'F');
+      setDraw(C.border);
+      doc.setLineWidth(0.2);
+      doc.rect(margin, y, pageW - 2 * margin, 9);
+
+      setCol(C.muted);
+      doc.setFont('courier', 'normal');
+      doc.setFontSize(8);
+      doc.text('LIGNE', margin + 4, y + 5.8);
+      doc.text('QUANTITE', margin + 75, y + 5.8);
+      doc.text('PU', margin + 115, y + 5.8);
+      doc.text('TOTAL', pageW - margin - 4, y + 5.8, { align: 'right' });
+      y += 9;
+
+      const tableLines = [];
+      if (state.basic > 0) tableLines.push(['Postes Basic 48h', state.basic + ' poste' + (state.basic > 1 ? 's' : ''), '20 EUR', fmt(basicCost) + ' EUR']);
+      if (state.standard > 0) tableLines.push(['Postes Standard 24h', state.standard + ' poste' + (state.standard > 1 ? 's' : ''), '28 EUR', fmt(standardCost) + ' EUR']);
+      if (state.premium > 0) tableLines.push(['Postes Premium 24h', state.premium + ' poste' + (state.premium > 1 ? 's' : ''), '49 EUR', fmt(premiumCost) + ' EUR']);
+      tableLines.push(['Serveurs (cloud, mails, structure)', state.servers + ' serveur' + (state.servers > 1 ? 's' : ''), '45 EUR', fmt(state.servers * SERVER_PRICE) + ' EUR']);
+      if (state.extras > 0) tableLines.push(['Peripheriques supplementaires', state.extras + '', '11 EUR', fmt(state.extras * EXTRA_PRICE) + ' EUR']);
+
+      tableLines.forEach((line, i) => {
+        if (i % 2 === 1) {
+          setFill([252, 252, 250]);
+          doc.rect(margin, y, pageW - 2 * margin, 11, 'F');
+        }
+        setDraw(C.border);
+        doc.line(margin, y + 11, pageW - margin, y + 11);
+
+        setCol(C.text);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(10);
+        doc.text(line[0], margin + 4, y + 7);
+
+        setCol(C.muted);
+        doc.setFont('courier', 'normal');
+        doc.setFontSize(9);
+        doc.text(line[1], margin + 75, y + 7);
+        doc.text(line[2], margin + 115, y + 7);
+
+        setCol(C.text);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(10);
+        doc.text(line[3], pageW - margin - 4, y + 7, { align: 'right' });
+        y += 11;
+      });
+
+      setFill(C.soft);
+      doc.rect(margin, y, pageW - 2 * margin, 13, 'F');
+      setCol(C.text);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(11);
+      doc.text('TOTAL MENSUEL HT', margin + 4, y + 8.5);
+      setCol(C.accent);
+      doc.setFontSize(14);
+      doc.text(fmt(total) + ' EUR', pageW - margin - 4, y + 8.5, { align: 'right' });
+      y += 22;
+
+      // ===== PRESTATIONS INCLUSES (exhaustif par formule) =====
+      y = ensureSpace(y, 30);
+      setCol(C.accent);
+      doc.setFont('courier', 'normal');
+      doc.setFontSize(8);
+      doc.text('// 03 / PRESTATIONS INCLUSES', margin, y);
+      y += 7;
+
+      const activeFormulas = [];
+      if (state.basic > 0)    activeFormulas.push({ key: 'basic',    label: 'Basic 48h',    count: state.basic });
+      if (state.standard > 0) activeFormulas.push({ key: 'standard', label: 'Standard 24h', count: state.standard });
+      if (state.premium > 0)  activeFormulas.push({ key: 'premium',  label: 'Premium 24h',  count: state.premium });
+
+      activeFormulas.forEach(f => {
+        const features = FORMULA_FEATURES[f.key];
+        // hauteur estimee
+        const blockHeight = 12 + features.length * 7;
+        y = ensureSpace(y, blockHeight);
+
+        // Titre formule
+        setCol(C.text);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(13);
+        const titleText = 'Forfait ' + f.label;
+        doc.text(titleText, margin, y);
+        const titleWidth = doc.getTextWidth(titleText);
+
+        // Badge nb postes
+        const badgeText = f.count + ' poste' + (f.count > 1 ? 's' : '');
+        doc.setFont('courier', 'normal');
+        doc.setFontSize(8);
+        const badgeTextWidth = doc.getTextWidth(badgeText);
+        const badgeWidth = badgeTextWidth + 6;
+        setFill(C.accent);
+        doc.roundedRect(margin + titleWidth + 4, y - 4, badgeWidth, 5.5, 1.5, 1.5, 'F');
+        doc.setTextColor(255, 255, 255);
+        doc.text(badgeText, margin + titleWidth + 4 + badgeWidth / 2, y, { align: 'center' });
+
+        y += 7;
+
+        features.forEach(feat => {
+          y = ensureSpace(y, 7);
+          // Pastille check
+          setFill(C.accent);
+          doc.circle(margin + 1.8, y - 1.2, 1.6, 'F');
+          // Cocher blanc dans la pastille
+          doc.setDrawColor(255, 255, 255);
+          doc.setLineWidth(0.5);
+          doc.line(margin + 1.0, y - 1.2, margin + 1.6, y - 0.5);
+          doc.line(margin + 1.6, y - 0.5, margin + 2.7, y - 1.9);
+
+          setCol(C.text);
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(9.5);
+          const wrapped = doc.splitTextToSize(feat, pageW - 2 * margin - 8);
+          doc.text(wrapped, margin + 6, y);
+          y += wrapped.length > 1 ? wrapped.length * 5 + 1 : 6.5;
+        });
+
+        y += 5;
+      });
+
+      // ===== Bloc serveur =====
+      y = ensureSpace(y, 26);
+      setFill(C.bgLight);
+      setDraw(C.border);
+      doc.setLineWidth(0.3);
+      doc.roundedRect(margin, y, pageW - 2 * margin, 22, 2, 2, 'FD');
+      setCol(C.text);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(11);
+      doc.text('+ Forfait serveur (' + state.servers + ' x 45 EUR HT)', margin + 5, y + 7);
+      setCol(C.muted);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
+      doc.text('Couvre votre cloud, vos emails et la structure numerique de l\'entreprise.', margin + 5, y + 13);
+      doc.text('Inclus dans tous les contrats - obligatoire au minimum 1 serveur.', margin + 5, y + 18);
+      y += 28;
+
+      // ===== Footer toutes les pages =====
+      const totalPages = doc.internal.getNumberOfPages();
+      for (let i = 1; i <= totalPages; i++) {
+        doc.setPage(i);
+        // Update header avec le bon total de pages
+        if (i > 1) {
+          // Reecrire le compteur de page
+          setFill([10, 10, 10]);
+          doc.rect(pageW - margin - 30, 20, 30, 4, 'F');
+          doc.setFontSize(7);
+          doc.setTextColor(180, 180, 180);
+          doc.setFont('courier', 'normal');
+          doc.text('// page ' + i + '/' + totalPages, pageW - margin, 22, { align: 'right' });
+        } else {
+          // Page 1 : on reecrit aussi
+          setFill([10, 10, 10]);
+          doc.rect(pageW - margin - 30, 20, 30, 4, 'F');
+          doc.setFontSize(7);
+          doc.setTextColor(180, 180, 180);
+          doc.setFont('courier', 'normal');
+          doc.text('// page 1/' + totalPages, pageW - margin, 22, { align: 'right' });
+        }
+
+        const footerY = pageH - 18;
+        setDraw(C.border);
+        doc.setLineWidth(0.3);
+        doc.line(margin, footerY, pageW - margin, footerY);
+
+        setCol(C.subtle);
+        doc.setFont('courier', 'normal');
+        doc.setFontSize(7);
+        doc.text('MJ DATA - CONTRAT D\'INFOGERANCE - TARIFS HT', margin, footerY + 5);
+        doc.text('GENERE LE ' + dateStr.toUpperCase() + ' - ' + i + '/' + totalPages, pageW - margin, footerY + 5, { align: 'right' });
+
+        if (i === totalPages) {
+          setCol(C.muted);
+          doc.setFontSize(8);
+          doc.setFont('helvetica', 'normal');
+          doc.text('Document de recapitulatif - non contractuel. Pour un devis officiel, contactez votre technicien dedie.', pageW / 2, footerY + 11, { align: 'center' });
+        }
+      }
+
+      // ===== SAVE =====
+      const filenameTag = formulasUsed.map(f => f.split('_')[0]).join('-') || 'recap';
+      const filename = 'mjdata-recap-' + filenameTag + '-' + totalPosts + 'p-' + state.servers + 's.pdf';
+      doc.save(filename);
+
+      const btn = document.getElementById('downloadBtn');
+      const originalHTML = btn.innerHTML;
+      btn.classList.add('success');
+      btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Téléchargé';
+      setTimeout(() => {
+        btn.classList.remove('success');
+        btn.innerHTML = originalHTML;
+      }, 2000);
+    } catch (err) {
+      console.error('Erreur génération PDF :', err);
+      alert('Une erreur est survenue lors de la génération du PDF : ' + err.message);
+    }
+  }
+
+  document.getElementById('downloadBtn').addEventListener('click', generatePDF);
+</script>
+
+</body>
+</html>
